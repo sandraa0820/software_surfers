@@ -3,7 +3,6 @@ import 'package:flame/game.dart';
 import 'package:flame/input.dart';
 import 'package:flutter/material.dart';
 import 'package:flame/events.dart';
-
 import 'main.dart';
 import 'dart:math';
 
@@ -11,9 +10,6 @@ import 'world/game_track.dart';
 import 'player/surfer_player.dart';
 import 'obstacles/game_obstacle.dart';
 import 'collectibles/game_collectible.dart';
-import 'powerups/game_powerup.dart';
-import 'powerups/powerup_type.dart';
-import 'powerups/powerup_manager.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -32,19 +28,6 @@ class SoftwareSurfersGame extends FlameGame with HasKeyboardHandlerComponents,
   late List<Sprite> obstacleSprites;
   late Sprite collectibleSprite;
   late Sprite bonusChipSprite;
-  late Sprite speedBoostSprite;
-  late Sprite shieldSprite;
-  late Sprite magnetSprite;
-  static const double magnetRange = 350.0;
-  static const double magnetCollectionDistance = 40.0;
-  final PowerUpManager powerUpManager = PowerUpManager();
-  double powerUpTimer = 0;
-  double powerUpInterval = 8.0;
-  static const double starSpeedMultiplier = 1.5;
-  double worldTravelTime = 0;
-
-  double get currentObjectSpeed => powerUpManager.isStarModeActive
-      ? objectMoveSpeed * starSpeedMultiplier : objectMoveSpeed;
 
   final Random random = Random();
 
@@ -127,9 +110,6 @@ class SoftwareSurfersGame extends FlameGame with HasKeyboardHandlerComponents,
 
     collectibleSprite = await loadSprite('collectibles/data_byte.png');
     bonusChipSprite = await loadSprite('collectibles/bonus_chip.png');
-    speedBoostSprite = await loadSprite('powerups/wings.png');
-    shieldSprite = await loadSprite('powerups/shield.png');
-    magnetSprite = await loadSprite('powerups/magnet.png');
 
     final background = SpriteComponent(
       sprite: await loadSprite('CS_background.png'),
@@ -188,27 +168,12 @@ class SoftwareSurfersGame extends FlameGame with HasKeyboardHandlerComponents,
 
   @override
   void update(double dt) {
-    if (health <= 0) return;
-    updateObjectSpeeds();
-    final multiplier = currentObjectSpeed / objectMoveSpeed;
     super.update(dt);
     gameTime += dt;
-    worldTravelTime += dt * multiplier;
-
-    if (powerUpManager.update(dt)) {
-      surferPlayer.clearPowerUpEffects();
-      updateObjectSpeeds();
-    }
 
     // Increase the distance as the player runs.
-    distance += runningSpeed * multiplier * dt;
+    distance += runningSpeed * dt;
     distanceNotifier.value = distance.toInt();
-
-    powerUpTimer += dt;
-    if (powerUpTimer >= powerUpInterval) {
-      powerUpTimer -= powerUpInterval;
-      spawnPowerUp();
-    }
 
     spawnTimer += dt;
     if (spawnTimer >= spawnInterval) {
@@ -230,15 +195,13 @@ class SoftwareSurfersGame extends FlameGame with HasKeyboardHandlerComponents,
       spawnBonusChip();
     }
 
-    checkPowerUpCollisions();
-    updateMagnetAttraction();
     // Check for obstacle and collectible collisions.
     checkObstacleCollisions();
     checkCollectibleCollisions();
 
     spawnReservations.removeWhere((reservation) {
       final currentY = reservation.startY +
-          objectMoveSpeed * (worldTravelTime - reservation.spawnTime);
+          objectMoveSpeed * (gameTime - reservation.spawnTime);
 
       return currentY > size.y + 200;
     });
@@ -271,7 +234,7 @@ class SoftwareSurfersGame extends FlameGame with HasKeyboardHandlerComponents,
 
       // Calculate where the existing object should be now.
       final existingY = reservation.startY +
-          objectMoveSpeed * (worldTravelTime - reservation.spawnTime);
+          objectMoveSpeed * (gameTime - reservation.spawnTime);
 
       // Allow enough room for both objects.
       final minimumGap =
@@ -389,14 +352,13 @@ class SoftwareSurfersGame extends FlameGame with HasKeyboardHandlerComponents,
           lane: lane,
           startY: obstacleY,
           halfHeight: selectedSize.y * 0.6,
-          spawnTime: worldTravelTime,
+          spawnTime: gameTime,
           isLaser: isLaser,
         ),
       );
     }
 
     // Add the obstacle to the game.
-    obstacle.moveSpeed = currentObjectSpeed;
     add(obstacle);
   }
 
@@ -418,11 +380,6 @@ class SoftwareSurfersGame extends FlameGame with HasKeyboardHandlerComponents,
         // Laser Barriers cover all three lanes.
         if (obstacle.obstacleType != 4 &&
             obstacle.laneIndex != surferPlayer.currentLane) {
-          continue;
-        }
-
-        if (powerUpManager.isStarModeActive) {
-          obstacle.flyAway(surferPlayer.position);
           continue;
         }
 
@@ -451,21 +408,11 @@ class SoftwareSurfersGame extends FlameGame with HasKeyboardHandlerComponents,
     }
   }
 
-  
   void takeDamage() {
-    if (health <= 0) return;
-
-    // Star Mode provides temporary invincibility.
-    if (powerUpManager.isStarModeActive) return;
-
-    // Shield absorbs one damaging collision.
-    if (powerUpManager.isShieldActive) {
-      powerUpManager.consumeShield();
-      surferPlayer.deactivateShield();
+    if (health <= 0) {
       return;
     }
 
-    // Normal damage.
     health--;
 
     // Flash the player to indicate damage.
@@ -473,21 +420,20 @@ class SoftwareSurfersGame extends FlameGame with HasKeyboardHandlerComponents,
       surferPlayer.flashDamage();
     }
 
-    // Refresh the HUD.
+    // Refresh the HUD to display the updated health.
     overlays.remove('Hud');
     overlays.add('Hud');
 
     if (health == 0) {
       pauseEngine();
-
       MusicManager.instance.play(MusicTrack.gameOver);
-
+      // Update the high score when the game ends.
       updateHighScore();
 
+      // Show the Game Over overlay.
       overlays.add('GameOver');
     }
   }
-
 
   // Calculate the center of a lane at a specific height.
   double laneCenterAtY(int laneIndex, double y) {
@@ -565,12 +511,11 @@ class SoftwareSurfersGame extends FlameGame with HasKeyboardHandlerComponents,
         lane: laneIndex,
         startY: collectibleY,
         halfHeight: 40.0,
-        spawnTime: worldTravelTime,
+        spawnTime: gameTime,
         isCollectible: true,
       ),
     );
 
-      dataByte.moveSpeed = currentObjectSpeed;
       add(dataByte);
     }
   }
@@ -621,194 +566,46 @@ class SoftwareSurfersGame extends FlameGame with HasKeyboardHandlerComponents,
         lane: laneIndex,
         startY: bonusChipY,
         halfHeight: bonusChipHalfHeight,
-        spawnTime: worldTravelTime,
+        spawnTime: gameTime,
         isCollectible: true,
       ),
     );
 
-    bonusChip.moveSpeed = currentObjectSpeed;
     add(bonusChip);
   }
 
-  // Spawn a Speed Boost in a lane with enough space.
-  
-  void spawnPowerUp() {
-    final powerUpY = size.y * 0.17;
-
-    final availableLanes = <int>[];
-
-    for (int lane = 0; lane < 3; lane++) {
-      if (canSpawnAt(
-        lane: lane,
-        y: powerUpY,
-        halfHeight: 40.0,
-      )) {
-        availableLanes.add(lane);
-      }
-    }
-
-    if (availableLanes.isEmpty) return;
-
-    final laneIndex =
-        availableLanes[random.nextInt(availableLanes.length)];
-
-    // Randomly select a power-up.
-    final availablePowerUps = [
-      PowerUpType.speedBoost,
-      PowerUpType.shield,
-      PowerUpType.magnet,
-    ];
-
-    final selectedType =
-        availablePowerUps[random.nextInt(availablePowerUps.length)];
-
-    // Select the correct sprite.
-    final Sprite selectedSprite;
-    switch (selectedType) {
-      case PowerUpType.speedBoost:
-        selectedSprite = speedBoostSprite;
-        break;
-      case PowerUpType.shield:
-        selectedSprite = shieldSprite;
-        break;
-      case PowerUpType.magnet:
-        selectedSprite = magnetSprite;
-        break;
-    }
-
-    final powerUp = GamePowerUp(
-      sprite: selectedSprite,
-      laneIndex: laneIndex,
-      screenSize: size.clone(),
-      type: selectedType,
-    );
-
-    powerUp.moveSpeed = currentObjectSpeed;
-
-    powerUp.position = Vector2(
-      laneCenterAtY(laneIndex, powerUpY),
-      powerUpY,
-    );
-
-    spawnReservations.add(
-      SpawnReservation(
-        lane: laneIndex,
-        startY: powerUpY,
-        halfHeight: 40.0,
-        spawnTime: worldTravelTime,
-      ),
-    );
-
-    add(powerUp);
-  }
-
-
-  
-void checkPowerUpCollisions() {
-  final powerUps =
-      children.whereType<GamePowerUp>().toList();
-
-  for (final powerUp in powerUps) {
-    if (powerUp.hasBeenCollected) continue;
-
-    if (powerUp.position.y >= surferPlayer.groundY) {
-      powerUp.hasBeenCollected = true;
-
-      if (powerUp.laneIndex == surferPlayer.currentLane) {
-
-        // Remove the previous power-up's visual effects.
-        surferPlayer.clearPowerUpEffects();
-
-        // Replace the previous active power-up.
-        powerUpManager.activatePowerUp(powerUp.type);
-
-        switch (powerUp.type) {
-          case PowerUpType.speedBoost:
-            surferPlayer.activateStarMode();
-            break;
-
-          case PowerUpType.shield:
-            surferPlayer.activateShield();
-            break;
-
-          case PowerUpType.magnet:
-            surferPlayer.activateMagnet();
-            break;
-        }
-
-        // Apply the new movement speed.
-        updateObjectSpeeds();
-
-        powerUp.removeFromParent();
-      }
-    }
-  }
-}
-
-
-  void updateObjectSpeeds() {
-    final speed = currentObjectSpeed;
-    for (final obstacle in children.whereType<GameObstacle>()) {
-      obstacle.moveSpeed = speed;
-    }
-    for (final collectible in children.whereType<GameCollectible>()) {
-      collectible.moveSpeed = speed;
-    }
-    for (final powerUp in children.whereType<GamePowerUp>()) {
-      powerUp.moveSpeed = speed;
-    }
-  }
-
-  void updateMagnetAttraction() {
-    for (final collectible in children.whereType<GameCollectible>()) {
-      if (collectible.hasBeenCollected) continue;
-      if (!powerUpManager.isMagnetActive) {
-        collectible.stopAttraction();
-        continue;
-      }
-      final distanceToPlayer =
-          collectible.position.distanceTo(surferPlayer.position);
-      if (distanceToPlayer <= magnetRange || collectible.isBeingAttracted) {
-        collectible.attractToPlayer(surferPlayer.position);
-      } else {
-        collectible.stopAttraction();
-      }
-    }
-  }
-
   void checkCollectibleCollisions() {
-    if (health <= 0) return;
-    for (final collectible in children.whereType<GameCollectible>().toList()) {
-      if (collectible.hasBeenCollected) continue;
-      if (powerUpManager.isMagnetActive && collectible.isBeingAttracted) {
-        if (collectible.position.distanceTo(surferPlayer.position) <=
-            magnetCollectionDistance) {
-          collectItem(collectible);
-        }
+    final collectibles = children.whereType<GameCollectible>().toList();
+
+    for (final collectible in collectibles) {
+      // Don't check the same Data Byte twice.
+      if (collectible.hasBeenCollected) {
         continue;
       }
+
+      // Wait until it reaches the player's position.
       if (collectible.position.y >= surferPlayer.groundY) {
+        collectible.hasBeenCollected = true;
+
+        // Check if the player is in the same lane as the collectible.
         if (collectible.laneIndex == surferPlayer.currentLane) {
-          collectItem(collectible);
-        } else {
-          collectible.hasBeenCollected = true;
+          if (collectible.isBonusChip) {
+            // Bonus Chips are worth 20 points.
+            score += 20;
+          } else {
+            // Regular Data Bytes are worth 1 point.
+            dataBytesCollected++;
+            score++;
+          }
+
+          // Update the score display.
+          scoreNotifier.value = score;
+
+          // Remove the collected collectible.
           collectible.removeFromParent();
         }
       }
     }
-  }
-
-  void collectItem(GameCollectible collectible) {
-    if (collectible.hasBeenCollected) return;
-    collectible.hasBeenCollected = true;
-    if (collectible.isBonusChip) {
-      score += 20;
-    } else {
-      dataBytesCollected++;
-      score++;
-    }
-    scoreNotifier.value = score;
-    collectible.removeFromParent();
   }
 
   Future<void> loadHighScore() async {
@@ -841,9 +638,6 @@ void checkPowerUpCollisions() {
     spawnTimer = 0;
     collectibleTimer = 0;
     bonusChipTimer = 0;
-    powerUpTimer = 0;
-    worldTravelTime = 0;
-    powerUpManager.reset();
 
     spawnReservations.clear();
 
@@ -854,8 +648,7 @@ void checkPowerUpCollisions() {
     // Remove remaining obstacles and collectibles.
     final oldObjects = children.where((component) =>
         component is GameObstacle || 
-        component is GameCollectible ||
-        component is GamePowerUp).toList();
+        component is GameCollectible).toList();
 
     for (final object in oldObjects) {
       object.removeFromParent();

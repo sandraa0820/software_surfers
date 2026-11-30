@@ -1,4 +1,3 @@
-
 import 'package:flame/collisions.dart';
 import 'package:flame/components.dart';
 
@@ -11,43 +10,15 @@ class GameObstacle extends SpriteComponent with CollisionCallbacks {
   // Tracks whether this obstacle has already been checked for a collision.
   bool hasBeenChecked = false;
 
-  // Star Mode flying animation.
-  bool isFlyingAway = false;
-
-  Vector2 flyVelocity = Vector2.zero();
-
-  double flyRotationSpeed = 0;
-
-  GameObstacle({
-    required super.sprite,
-    required this.laneIndex,
-    required this.obstacleType,
-    required this.screenSize,
-    required Vector2 obstacleSize,
-    int obstaclePriority = 0,
-  }) : super(
+  GameObstacle({required super.sprite, required this.laneIndex, required this.obstacleType,
+                required this.screenSize, required Vector2 obstacleSize,
+                int obstaclePriority = 0})
+      : super(
           size: obstacleSize,
           anchor: Anchor.center,
           priority: obstaclePriority,
         );
-
-  // Make the obstacle fly away during Star Mode.
-  void flyAway(Vector2 playerPosition) {
-    if (isFlyingAway) return;
-
-    isFlyingAway = true;
-
-    final direction =
-        position.x >= playerPosition.x ? 1.0 : -1.0;
-
-    flyVelocity = Vector2(
-      direction * 450,
-      -350,
-    );
-
-    flyRotationSpeed = direction * 5;
-  }
-
+  
   @override
   Future<void> onLoad() async {
     await super.onLoad();
@@ -59,38 +30,14 @@ class GameObstacle extends SpriteComponent with CollisionCallbacks {
   void update(double dt) {
     super.update(dt);
 
-    // Handle Star Mode obstacle destruction.
-    if (isFlyingAway) {
-      // Apply gravity.
-      flyVelocity.y += 700 * dt;
-
-      // Move the obstacle away.
-      position += flyVelocity * dt;
-
-      // Rotate the obstacle.
-      angle += flyRotationSpeed * dt;
-
-      // Fade out the obstacle.
-      opacity = (opacity - 1.5 * dt).clamp(0.0, 1.0).toDouble();
-
-      // Remove when completely invisible.
-      if (opacity <= 0) {
-        removeFromParent();
-      }
-
-      return;
-    }
-
     // Move the obstacle downward.
     position.y += moveSpeed * dt;
 
     // Calculate its progress along the track.
     final trackProgress =
-        (position.y - screenSize.y * 0.2) /
-        (screenSize.y * 0.8);
-
-    final scaleFactor =
-        0.6 + (0.6 * trackProgress.clamp(0.0, 1.0));
+        (position.y - screenSize.y * 0.2) / (screenSize.y * 0.8);
+    
+    final scaleFactor = 0.6 + (0.6 * trackProgress.clamp(0.0, 1.0));
 
     scale = Vector2.all(scaleFactor);
 
@@ -122,8 +69,7 @@ class GameObstacle extends SpriteComponent with CollisionCallbacks {
 
       // Calculate the track progress at the base.
       final baseProgress =
-          (baseY - screenSize.y * 0.2) /
-          (screenSize.y * 0.8);
+          (baseY - screenSize.y * 0.2) / (screenSize.y * 0.8);
 
       // Calculate the track edges at the base of the barrier.
       final baseLeftX = screenSize.x *
@@ -145,7 +91,7 @@ class GameObstacle extends SpriteComponent with CollisionCallbacks {
       position.x =
           leftX + laneWidthAtY * (laneIndex + 0.5);
     }
-
+    
     // Remove the obstacle if it goes off the bottom of the screen.
     if (position.y > screenSize.y + size.y / 2) {
       removeFromParent();

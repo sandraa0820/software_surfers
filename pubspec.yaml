@@ -73,7 +73,6 @@ flutter:
     - assets/images/CS_background.png
     - assets/images/obstacles/
     - assets/images/collectibles/
-    - assets/images/powerups/
     - assets/images/game_over.png
     - assets/images/menus/
     - assets/audio/intro.mp3
