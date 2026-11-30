@@ -1,3 +1,4 @@
+
 import 'package:flame/components.dart';
 
 class GameCollectible extends SpriteComponent {
@@ -7,6 +8,12 @@ class GameCollectible extends SpriteComponent {
 
   double moveSpeed = 200;
   bool hasBeenCollected = false;
+
+  // MAGNET POWER-UP VARIABLES
+  bool isBeingAttracted = false;
+  Vector2? magnetTarget;
+
+  static const double magnetPullSpeed = 650.0;
 
   GameCollectible({
     required super.sprite,
@@ -19,9 +26,42 @@ class GameCollectible extends SpriteComponent {
           priority: 0,
         );
 
+  // Attract the collectible toward the player.
+  void attractToPlayer(Vector2 playerPosition) {
+    isBeingAttracted = true;
+    magnetTarget = playerPosition.clone();
+  }
+
+  // Stop attracting the collectible.
+  void stopAttraction() {
+    isBeingAttracted = false;
+    magnetTarget = null;
+  }
+
   @override
   void update(double dt) {
     super.update(dt);
+
+    if (hasBeenCollected) return;
+
+    // MAGNET ATTRACTION MOVEMENT
+    if (isBeingAttracted && magnetTarget != null) {
+      final direction = magnetTarget! - position;
+      final distanceToPlayer = direction.length;
+
+      if (distanceToPlayer > 0) {
+        final movement = magnetPullSpeed * dt;
+
+        if (movement >= distanceToPlayer) {
+          position.setFrom(magnetTarget!);
+        } else {
+          position += direction.normalized() * movement;
+        }
+      }
+
+      // Skip normal lane movement while being attracted.
+      return;
+    }
 
     // Move toward the player.
     position.y += moveSpeed * dt;
