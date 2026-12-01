@@ -177,6 +177,9 @@ class Credits extends StatelessWidget {
 
           buildTeamMember(
             name: 'Catherine Lopez-Ruiz',
+            contribution:
+                'Power-Up System • Gameplay Programming • '
+                'Power-Up Assets • Visual Effects • Testing',
           ),
 
           const Divider(color: Colors.white12),
