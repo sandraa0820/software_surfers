@@ -16,6 +16,7 @@ import 'overlays/credits.dart';
 // ---------------------------------------------------------------------------
 
 enum MusicTrack { intro, gameplay, gameOver }
+enum SoundEffect {jump, slide, hit, coin, chip, star, shield, magnet, starHit}
 
 class MusicManager {
   MusicManager._();
@@ -23,17 +24,21 @@ class MusicManager {
 
   final _soloud = SoLoud.instance;
   final Map<MusicTrack, AudioSource> _sources = {};
+  final Map<SoundEffect, AudioSource> _sfxSources = {};
 
   SoundHandle? _currentHandle;
   MusicTrack? _currentTrack; // what is actually playing
   MusicTrack? _wantedTrack;  // what the game last asked for
   bool _ready = false;
   bool _enabled = true;
+  bool _sfxEnabled = true;
   bool _unlocked = false; // only needed if you added the web retryCurrent()
 
   bool get musicEnabled => _enabled;
+  bool get sfxEnabled => _sfxEnabled;
 
   static const _prefsKey = 'musicEnabled';
+  static const _sfxPrefsKey = 'sfxEnabled';
 
   static const _paths = {
     MusicTrack.intro: 'assets/audio/intro.mp3',
@@ -47,12 +52,38 @@ class MusicManager {
     MusicTrack.gameOver: false,
   };
 
+    static const _sfxPaths = {
+    SoundEffect.jump: 'assets/audio/jump.mp3',
+    SoundEffect.slide: 'assets/audio/slide.mp3',
+    SoundEffect.hit: 'assets/audio/hit.mp3',
+    SoundEffect.coin: 'assets/audio/coinCollect.mp3',
+    SoundEffect.chip: 'assets/audio/chipCollect.mp3',
+    SoundEffect.star: 'assets/audio/starPower.mp3',
+    SoundEffect.shield: 'assets/audio/shieldPower.mp3',
+    SoundEffect.magnet: 'assets/audio/magnetPower.mp3',
+    SoundEffect.starHit: 'assets/audio/starHit.mp3',
+  };
+
+  // Per-sound volume (0.0 to 1.0). Adjust to taste.
+  static const _sfxVolumes = {
+    SoundEffect.jump: 0.8,
+    SoundEffect.slide: 1.5,
+    SoundEffect.hit: 1.0,
+    SoundEffect.coin: 0.6,
+    SoundEffect.chip: 0.9,
+    SoundEffect.star: 0.9,
+    SoundEffect.shield: 0.9,
+    SoundEffect.magnet: 0.9,
+    SoundEffect.starHit: 0.9,
+  };
+
   /// Never throws: if audio fails, the game still runs (silently).
   Future<void> init() async {
     try {
       // Load the saved music preference.
       final prefs = await SharedPreferences.getInstance();
       _enabled = prefs.getBool(_prefsKey) ?? true;
+      _sfxEnabled = prefs.getBool(_sfxPrefsKey) ?? true;
 
       if (!_soloud.isInitialized) {
         await _soloud.init();
@@ -72,6 +103,14 @@ class MusicManager {
       }
     } catch (e, st) {
       debugPrint('MusicManager init failed: $e\n$st');
+      return;
+    }
+    for (final entry in _sfxPaths.entries) {
+      try {
+        _sfxSources[entry.key] = await _soloud.loadAsset(entry.value);
+      } catch (e) {
+        debugPrint('Could not load ${entry.value}: $e');
+      }
     }
   }
 
@@ -103,7 +142,25 @@ class MusicManager {
       debugPrint('MusicManager play failed: $e\n$st');
     }
   }
-
+  void playEffect(SoundEffect effect) {
+    if (!_sfxEnabled) return;
+    final source = _sfxSources[effect];
+    if (source == null) return; // not loaded yet, or failed to load
+    try {
+      _soloud.play(source, volume: _sfxVolumes[effect] ?? 1.0);
+    } catch (e) {
+      debugPrint('Effect failed: $e');
+    }
+  }
+  Future<void> setSfxEnabled(bool enabled) async {
+    _sfxEnabled = enabled;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_sfxPrefsKey, enabled);
+    } catch (e) {
+      debugPrint('Could not save sound effects setting: $e');
+    }
+  }
   /// Turns music on or off. The choice is saved between launches.
   Future<void> setMusicEnabled(bool enabled) async {
     if (_enabled == enabled) return;

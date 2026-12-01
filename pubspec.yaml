@@ -79,6 +79,16 @@ flutter:
     - assets/audio/intro.mp3
     - assets/audio/gameplay.mp3
     - assets/audio/game_over.mp3
+    - assets/audio/jump.mp3
+    - assets/audio/slide.mp3
+    - assets/audio/hit.mp3
+    - assets/audio/coinCollect.mp3
+    - assets/audio/chipCollect.mp3
+    - assets/audio/starPower.mp3
+    - assets/audio/shieldPower.mp3
+    - assets/audio/magnetPower.mp3
+    - assets/audio/starHit.mp3
+
 
 
   # An image asset can refer to one or more resolution-specific "variants", see

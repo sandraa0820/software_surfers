@@ -13,7 +13,7 @@ class Settings extends StatefulWidget {
 
 class _SettingsState extends State<Settings> {
   bool musicEnabled = MusicManager.instance.musicEnabled;
-  bool soundEffectsEnabled = true;
+  bool soundEffectsEnabled = MusicManager.instance.sfxEnabled;
   double masterVolume = 1.0;
 
   @override
@@ -138,6 +138,7 @@ class _SettingsState extends State<Settings> {
               setState(() {
                 soundEffectsEnabled = value;
               });
+              MusicManager.instance.setSfxEnabled(value);
             },
           ),
         ],

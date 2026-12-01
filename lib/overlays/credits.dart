@@ -169,6 +169,8 @@ class Credits extends StatelessWidget {
 
           buildTeamMember(
             name: 'Justin Alcaraz',
+            contribution:
+              'Music (By Good Kid) • SFX • Testing' 
           ),
 
           const Divider(color: Colors.white12),

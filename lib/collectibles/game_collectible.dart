@@ -8,6 +8,7 @@ class GameCollectible extends SpriteComponent {
 
   double moveSpeed = 200;
   bool hasBeenCollected = false;
+  bool hasBeenChecked = false;
 
   // MAGNET POWER-UP VARIABLES
   bool isBeingAttracted = false;

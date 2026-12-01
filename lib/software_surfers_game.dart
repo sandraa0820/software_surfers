@@ -423,6 +423,7 @@ class SoftwareSurfersGame extends FlameGame with HasKeyboardHandlerComponents,
 
         if (powerUpManager.isStarModeActive) {
           obstacle.flyAway(surferPlayer.position);
+          MusicManager.instance.playEffect(SoundEffect.starHit);
           continue;
         }
 
@@ -467,6 +468,7 @@ class SoftwareSurfersGame extends FlameGame with HasKeyboardHandlerComponents,
 
     // Normal damage.
     health--;
+    MusicManager.instance.playEffect(SoundEffect.hit);
 
     // Flash the player to indicate damage.
     if (health > 0) {
@@ -725,14 +727,17 @@ void checkPowerUpCollisions() {
         switch (powerUp.type) {
           case PowerUpType.speedBoost:
             surferPlayer.activateStarMode();
+            MusicManager.instance.playEffect(SoundEffect.star);
             break;
 
           case PowerUpType.shield:
             surferPlayer.activateShield();
+            MusicManager.instance.playEffect(SoundEffect.shield);
             break;
 
           case PowerUpType.magnet:
             surferPlayer.activateMagnet();
+            MusicManager.instance.playEffect(SoundEffect.magnet);
             break;
         }
 
@@ -761,7 +766,7 @@ void checkPowerUpCollisions() {
 
   void updateMagnetAttraction() {
     for (final collectible in children.whereType<GameCollectible>()) {
-      if (collectible.hasBeenCollected) continue;
+      if (collectible.hasBeenCollected || collectible.hasBeenChecked) continue;
       if (!powerUpManager.isMagnetActive) {
         collectible.stopAttraction();
         continue;
@@ -779,7 +784,7 @@ void checkPowerUpCollisions() {
   void checkCollectibleCollisions() {
     if (health <= 0) return;
     for (final collectible in children.whereType<GameCollectible>().toList()) {
-      if (collectible.hasBeenCollected) continue;
+      if (collectible.hasBeenCollected || collectible.hasBeenChecked) continue;
       if (powerUpManager.isMagnetActive && collectible.isBeingAttracted) {
         if (collectible.position.distanceTo(surferPlayer.position) <=
             magnetCollectionDistance) {
@@ -791,8 +796,8 @@ void checkPowerUpCollisions() {
         if (collectible.laneIndex == surferPlayer.currentLane) {
           collectItem(collectible);
         } else {
-          collectible.hasBeenCollected = true;
-          collectible.removeFromParent();
+          collectible.hasBeenChecked = true;
+          //collectible.removeFromParent();
         }
       }
     }
@@ -803,9 +808,11 @@ void checkPowerUpCollisions() {
     collectible.hasBeenCollected = true;
     if (collectible.isBonusChip) {
       score += 20;
+      MusicManager.instance.playEffect(SoundEffect.chip);
     } else {
       dataBytesCollected++;
       score++;
+      MusicManager.instance.playEffect(SoundEffect.coin);
     }
     scoreNotifier.value = score;
     collectible.removeFromParent();

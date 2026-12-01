@@ -1,6 +1,6 @@
 
 import 'dart:math';
-
+import '../main.dart';
 import 'package:flame/collisions.dart';
 import 'package:flame/components.dart';
 import 'package:flame/effects.dart';
@@ -300,6 +300,7 @@ class SurferPlayer extends SpriteAnimationComponent
       isJumping = true;
       verticalVelocity = -jumpSpeed;
       animation = jumpAnimation;
+      MusicManager.instance.playEffect(SoundEffect.jump);
     }
   }
 
@@ -308,6 +309,7 @@ class SurferPlayer extends SpriteAnimationComponent
     if (!isSliding && !isJumping) {
       isSliding = true;
       animation = slideAnimation;
+      MusicManager.instance.playEffect(SoundEffect.slide);
     }
   }
 
