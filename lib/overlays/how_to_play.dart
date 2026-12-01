@@ -112,6 +112,67 @@ class HowToPlay extends StatelessWidget {
 
                 const SizedBox(height: 20),
 
+                // POWER-UPS SECTION
+                buildSection(
+                  title: 'POWER-UPS',
+                  icon: Icons.bolt,
+                  color: const Color(0xFF69FF9C),
+                  content: Column(
+                    children: [
+                      buildCollectibleRow(
+                        imagePath: 'assets/images/powerups/wings.png',
+                        name: 'Star Mode',
+                        description:
+                            'Move 50% faster, become invincible, '
+                            'and knock obstacles away.',
+                        points: '10s',
+                        color: const Color(0xFFFFD700),
+                      ),
+
+                      const Divider(color: Colors.white12),
+
+                      buildCollectibleRow(
+                        imagePath: 'assets/images/powerups/shield.png',
+                        name: 'Shield',
+                        description:
+                            'Protects you from one damaging collision '
+                            'without losing a heart.',
+                        points: '1 Hit',
+                        color: const Color(0xFF00E5FF),
+                      ),
+
+                      const Divider(color: Colors.white12),
+
+                      buildCollectibleRow(
+                        imagePath: 'assets/images/powerups/magnet.png',
+                        name: 'Magnet',
+                        description:
+                            'Automatically attracts nearby Data Bytes '
+                            'and Bonus Chips.',
+                        points: '10s',
+                        color: const Color(0xFFFF69C8),
+                      ),
+
+                      const Divider(color: Colors.white12),
+
+                      const SizedBox(height: 8),
+
+                      const Text(
+                        'Only one power-up can be active at a time. '
+                        'Collecting a new power-up replaces the previous one.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Color(0xFFC59BFF),
+                          fontSize: 12,
+                          fontStyle: FontStyle.italic,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 20),
+                
                 buildSection(
                   title: 'OBSTACLES',
                   icon: Icons.warning_amber_rounded,
